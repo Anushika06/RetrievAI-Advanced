@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { retrieveChunks } from "@/lib/vectorStore";
-import { generateGroundedAnswer } from "@/lib/generator";
-
+import {
+  runAdvancedPipeline,
+  PipelineResult,
+} from "@/lib/pipeline/orchestrator";
 
 interface ChatRequestBody {
   question: string;
   collectionId: string;
+  useAdvancedPipeline?: boolean;
 }
 
+/**
+ * POST /api/chat
+ *
+ * When `useAdvancedPipeline` is true (default), runs the full 7-layer
+ * advanced retrieval pipeline. Otherwise falls back to the basic
+ * retrieve-then-generate flow for backwards compatibility.
+ */
 export async function POST(req: NextRequest): Promise<Response> {
   try {
     let body: ChatRequestBody;
@@ -20,7 +30,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
 
-    const { question, collectionId } = body;
+    const { question, collectionId, useAdvancedPipeline = true } = body;
 
     if (!question || typeof question !== "string" || !question.trim()) {
       return NextResponse.json(
@@ -29,20 +39,45 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
 
-    if (!collectionId || typeof collectionId !== "string" || !collectionId.trim()) {
+    if (
+      !collectionId ||
+      typeof collectionId !== "string" ||
+      !collectionId.trim()
+    ) {
       return NextResponse.json(
         { error: "'collectionId' is required." },
         { status: 400 }
       );
     }
 
+    // ── Advanced Pipeline Path ───────────────────────────────────
+    if (useAdvancedPipeline) {
+      // Fetch all chunks from the collection to supply to the BM25 sparse index
+      const allChunks = await retrieveChunks(
+        question.trim(),
+        collectionId,
+        100
+      );
+
+      const allDocumentChunks = allChunks.map((c) => c.pageContent);
+
+      const result: PipelineResult = await runAdvancedPipeline(
+        question.trim(),
+        collectionId,
+        allDocumentChunks
+      );
+
+      return NextResponse.json(result, { status: 200 });
+    }
+
+    // ── Legacy Path (basic RAG) ──────────────────────────────────
+    const { generateGroundedAnswer } = await import("@/lib/generator");
+
     const chunks = await retrieveChunks(question.trim(), collectionId, 5);
 
     if (chunks.length === 0) {
       return NextResponse.json(
-        {
-          error: "No relevant content found.",
-        },
+        { error: "No relevant content found." },
         { status: 404 }
       );
     }
@@ -63,9 +98,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     console.error("[/api/chat] Error:", message);
 
     return NextResponse.json(
-      {
-        error: `Chat processing failed: ${message}`,
-      },
+      { error: `Chat processing failed: ${message}` },
       { status: 500 }
     );
   }

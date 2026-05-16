@@ -89,35 +89,66 @@ export default function ChatPanel({ collectionId, fileName }: ChatPanelProps) {
         throw new Error(errorData.error ?? "Chat request failed.");
       }
 
-      const sources = parseSourcesFromResponse(response);
+      const contentType = response.headers.get("Content-Type") ?? "";
 
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error("Response body is not readable.");
+      // ── Advanced Pipeline JSON response ──────────────────────
+      if (contentType.includes("application/json")) {
+        const pipelineResult = await response.json();
 
-      const decoder = new TextDecoder();
-      let accumulated = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        accumulated += chunk;
+        const sources: SourceChunk[] = (
+          pipelineResult.sources ?? []
+        ).map(
+          (s: { text: string; metadata: Record<string, unknown>; score: number }) => ({
+            text: s.text,
+            source: (s.metadata?.source as string) ?? "unknown",
+            pageApprox: (s.metadata?.pageApprox as number) ?? undefined,
+          })
+        );
 
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === aiMessageId ? { ...m, content: accumulated } : m
+            m.id === aiMessageId
+              ? {
+                  ...m,
+                  content: pipelineResult.answer ?? "No answer generated.",
+                  isStreaming: false,
+                  sources,
+                }
+              : m
+          )
+        );
+      } else {
+        // ── Legacy streaming response ──────────────────────────
+        const sources = parseSourcesFromResponse(response);
+
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error("Response body is not readable.");
+
+        const decoder = new TextDecoder();
+        let accumulated = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          accumulated += chunk;
+
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === aiMessageId ? { ...m, content: accumulated } : m
+            )
+          );
+        }
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === aiMessageId
+              ? { ...m, content: accumulated, isStreaming: false, sources }
+              : m
           )
         );
       }
-
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === aiMessageId
-            ? { ...m, content: accumulated, isStreaming: false, sources }
-            : m
-        )
-      );
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
 

@@ -16,13 +16,16 @@
     "@types/pdf-parse": "^1.1.5",
     "@types/three": "^0.184.1",
     "@types/uuid": "^10.0.0",
+    "cohere-ai": "^8.0.0",
     "csv-parse": "^5.5.6",
     "langchain": "^0.3.37",
     "next": "14.2.35",
+    "okapibm25": "^1.4.1",
     "pdf-parse": "^1.1.1",
     "react": "^18",
     "react-dom": "^18",
     "three": "^0.184.0",
+    "tiktoken": "^1.0.22",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
