@@ -71,7 +71,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
 
     // ── Legacy Path (basic RAG) ──────────────────────────────────
-    const { generateGroundedAnswer } = await import("@/lib/generator");
+    const { generateGroundedAnswerStream } = await import("@/lib/generation/generator");
+    const { buildPrompt } = await import("@/lib/generation/promptBuilder");
 
     const chunks = await retrieveChunks(question.trim(), collectionId, 5);
 
@@ -82,7 +83,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
 
-    const stream = await generateGroundedAnswer(question.trim(), chunks);
+    const systemPromptWithContext = buildPrompt(chunks.map(c => ({ text: c.pageContent, metadata: c.metadata })));
+    const stream = await generateGroundedAnswerStream(question.trim(), systemPromptWithContext);
 
     return new Response(stream, {
       status: 200,
