@@ -55,11 +55,11 @@ export async function rerankWithCrossEncoder(
     return results.sort((a, b) => b.relevanceScore - a.relevanceScore);
   } catch (error) {
     console.warn(
-      "[crossEncoderReranker] Failed, returning first topN candidates:",
+      "[reranker] Failed, returning first topN candidates:",
       error instanceof Error ? error.message : String(error)
     );
 
-    // Fallback: return first topN candidates untouched
+    // Fail open: return first topN candidates untouched
     return candidates.slice(0, topN).map((c) => ({
       text: c.text,
       metadata: c.metadata,

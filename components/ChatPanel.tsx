@@ -98,10 +98,11 @@ export default function ChatPanel({ collectionId, fileName }: ChatPanelProps) {
         const sources: SourceChunk[] = (
           pipelineResult.sources ?? []
         ).map(
-          (s: { text: string; metadata: Record<string, unknown>; score: number }) => ({
-            text: s.text,
+          (s: { text: string; metadata: Record<string, unknown>; score: number }, i: number) => ({
+            content: s.text,
             source: (s.metadata?.source as string) ?? "unknown",
             pageApprox: (s.metadata?.pageApprox as number) ?? undefined,
+            chunkIndex: (s.metadata?.chunkIndex as number) ?? i + 1,
           })
         );
 
