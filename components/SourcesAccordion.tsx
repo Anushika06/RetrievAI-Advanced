@@ -140,7 +140,7 @@ export default function SourcesAccordion({ chunks }: SourcesAccordionProps) {
                         }
                   }
                 >
-                  {chunk.content}
+                  {chunk.content || "No source content available."}
                 </p>
 
                 {/* Footer */}
@@ -154,7 +154,7 @@ export default function SourcesAccordion({ chunks }: SourcesAccordionProps) {
                     </button>
                     <span className="text-slate-700 font-mono text-xs">·</span>
                     <span className="text-slate-600 font-mono text-xs">
-                      chunk {chunk.chunkIndex} · ~page {chunk.pageApprox}
+                      chunk {chunk.chunkIndex ?? index + 1} · ~page {chunk.pageApprox ?? "?"}
                     </span>
                   </div>
 

@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { retrieveChunks } from "@/lib/vectorStore";
-import {
-  runAdvancedPipeline,
-  PipelineResult,
-} from "@/lib/pipeline/orchestrator";
+import { runAdvancedPipeline } from "@/lib/retrieval/pipeline";
 
 interface ChatRequestBody {
   question: string;
   collectionId: string;
   useAdvancedPipeline?: boolean;
+  options?: Record<string, boolean>;
 }
 
 /**
@@ -59,12 +57,18 @@ export async function POST(req: NextRequest): Promise<Response> {
         100
       );
 
-      const allDocumentChunks = allChunks.map((c) => c.pageContent);
+      const allDocumentChunks = allChunks.map((c) => ({
+        id: c.metadata?.id as string | undefined,
+        text: c.pageContent,
+        metadata: c.metadata as Record<string, unknown>
+      }));
 
-      const result: PipelineResult = await runAdvancedPipeline(
+      const result = await runAdvancedPipeline(
         question.trim(),
         collectionId,
-        allDocumentChunks
+        allDocumentChunks,
+        [], // history not sent yet
+        body.options || {}
       );
 
       return NextResponse.json(result, { status: 200 });

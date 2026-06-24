@@ -98,10 +98,11 @@ export default function ChatPanel({ collectionId, fileName }: ChatPanelProps) {
         const sources: SourceChunk[] = (
           pipelineResult.sources ?? []
         ).map(
-          (s: { text: string; metadata: Record<string, unknown>; score: number }) => ({
-            text: s.text,
+          (s: { text: string; metadata: Record<string, unknown>; score: number }, index: number) => ({
+            content: s.text,
             source: (s.metadata?.source as string) ?? "unknown",
-            pageApprox: (s.metadata?.pageApprox as number) ?? undefined,
+            pageApprox: (s.metadata?.pageApprox as number) ?? 0,
+            chunkIndex: index + 1,
           })
         );
 
@@ -113,6 +114,7 @@ export default function ChatPanel({ collectionId, fileName }: ChatPanelProps) {
                   content: pipelineResult.answer ?? "No answer generated.",
                   isStreaming: false,
                   sources,
+                  trace: pipelineResult.trace,
                 }
               : m
           )
