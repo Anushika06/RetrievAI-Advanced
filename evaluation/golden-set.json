@@ -1,0 +1,14 @@
+{
+  "dataset": [
+    {
+      "question": "What is the main topic of the document?",
+      "expectedChunks": [
+        "introduction_section"
+      ],
+      "expectedAnswerContains": [
+        "overview",
+        "introduction"
+      ]
+    }
+  ]
+}

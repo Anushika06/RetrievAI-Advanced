@@ -2,6 +2,8 @@
 
 import { SourceChunk } from "./SourcesAccordion";
 import SourcesAccordion from "./SourcesAccordion";
+import PipelineTraceView from "./PipelineTraceView";
+import { PipelineTrace } from "@/lib/types";
 
 /** Discriminated union for message types */
 export type MessageRole = "user" | "ai";
@@ -13,6 +15,7 @@ export interface ChatMessage {
   /** True while the AI is still streaming tokens */
   isStreaming?: boolean;
   sources?: SourceChunk[];
+  trace?: PipelineTrace;
 }
 
 interface ChatBubbleProps {
@@ -85,6 +88,11 @@ export default function ChatBubble({ message }: ChatBubbleProps) {
         {/* Sources Accordion — shown below the bubble after streaming completes */}
         {!message.isStreaming && message.sources && message.sources.length > 0 && (
           <SourcesAccordion chunks={message.sources} />
+        )}
+
+        {/* Pipeline Trace View */}
+        {!message.isStreaming && message.trace && (
+          <PipelineTraceView trace={message.trace} />
         )}
       </div>
     </div>
